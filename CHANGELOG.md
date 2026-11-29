@@ -1,3 +1,9 @@
+## [7.0.19](https://github.com/salesforcecli/plugin-org/compare/7.0.18...7.0.19) (2026-11-29)
+
+### Bug Fixes
+
+- **deps:** bump @salesforce/core from 9.5.0 to 9.6.0 ([fee533d](https://github.com/salesforcecli/plugin-org/commit/fee533dd5d801aab497c36b91b29b2a138dd69cb))
+
 ## [7.0.18](https://github.com/salesforcecli/plugin-org/compare/7.0.17...7.0.18) (2026-11-22)
 
 ### Bug Fixes
