@@ -1548,24 +1548,24 @@
     cli-progress "^3.12.0"
     terminal-link "^3.0.0"
 
-"@salesforce/source-deploy-retrieve@^13.14.1":
-  version "13.14.1"
-  resolved "https://registry.yarnpkg.com/@salesforce/source-deploy-retrieve/-/source-deploy-retrieve-13.14.1.tgz#47cd61b298a343399bf579b655607c8575e3f5b8"
-  integrity sha512-eSeN2QaPUy9Ph0xOmVA24jus0cbospOhzeWM6ud+SKY45E4MeGW8E0pYl8AQJH9ufnKyuLZO4NfiE+dIY8gNuQ==
+"@salesforce/source-deploy-retrieve@^13.14.5":
+  version "13.14.5"
+  resolved "https://registry.yarnpkg.com/@salesforce/source-deploy-retrieve/-/source-deploy-retrieve-13.14.5.tgz#288c4451bd0cb5a9b32b26011fb2624a99e0da7a"
+  integrity sha512-5QXCQ8dP7S4vbSvetaX1L0SIO6v/qZlDjPSTTe7OpskLCI2Bvv+e13rMSo4UgHiAXHy8e6/YiIzvaWo2Q/sIiQ==
   dependencies:
     "@salesforce/core" "^9.6.0"
     "@salesforce/kit" "^4.0.9"
     "@salesforce/ts-types" "^3.2.4"
     "@salesforce/types" "^1.9.0"
     fast-levenshtein "^3.0.0"
-    fast-xml-parser "^5.12.0"
+    fast-xml-parser "^5.12.1"
     form-data "^4.0.6"
     got "^11.8.6"
     graceful-fs "^4.2.11"
     ignore "^5.3.2"
     jszip "^3.10.2"
     mime "2.6.0"
-    minimatch "^11.0.1"
+    minimatch "^11.0.8"
     proxy-agent "^8.0.3"
     tar-stream "^3.2.1"
     yaml "^2.9.1"
@@ -3755,7 +3755,7 @@ fast-xml-builder@^1.3.2:
     path-expression-matcher "^1.6.2"
     xml-naming "^0.3.0"
 
-fast-xml-parser@^5.12.0:
+fast-xml-parser@^5.12.1:
   version "5.12.1"
   resolved "https://registry.yarnpkg.com/fast-xml-parser/-/fast-xml-parser-5.12.1.tgz#a0f3ebed7a1107db9456c0dd0ed233cbc00ae709"
   integrity sha512-wR8dO/fx+z8C5exuem1e7BKOWvjsuzvjS/tvA/Xu3Z1zQqJGcXrPzXbcAiaMgp2KjreEROcTkmnnisrcmJ2hYQ==
@@ -5436,10 +5436,10 @@ minimatch@^10.2.2, minimatch@^10.2.5:
   dependencies:
     brace-expansion "^5.0.8"
 
-minimatch@^11.0.1, minimatch@^11.0.5, "minimatch@^9.0.3 || ^10.1.2 || ^11.0.1":
-  version "11.0.9"
-  resolved "https://registry.yarnpkg.com/minimatch/-/minimatch-11.0.9.tgz#00d0088671fa0d872ba1e2578f5abf3be0fe878e"
-  integrity sha512-KCFkfyjqerNlSstjlhIGNXIKZGA/6O4V4RlhZ+Dsr621SPPw0mzlypE9D9ZOoPiVefHID+j7/XuMMlqfD/F60Q==
+minimatch@^11.0.1, minimatch@^11.0.5, minimatch@^11.0.8, "minimatch@^9.0.3 || ^10.1.2 || ^11.0.1":
+  version "11.0.10"
+  resolved "https://registry.yarnpkg.com/minimatch/-/minimatch-11.0.10.tgz#082ab490cc2f93849ecd04eed8175060fdd7c5c8"
+  integrity sha512-L3/cjhQ5E6lft0VCp/2mO3Ic74RnutKy3rz7iGwp/6w1hKcO262g2rbfacFyw6eBig5OdI0nu5PpuA0/WQs9Tw==
   dependencies:
     "@isaacs/nonrecursive-glob-match" "^1.1.0"
     brace-expansion "^5.0.12"
