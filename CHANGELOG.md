@@ -1,3 +1,9 @@
+## [7.0.24](https://github.com/salesforcecli/plugin-org/compare/7.0.23...7.0.24) (2026-12-06)
+
+### Bug Fixes
+
+- **deps:** bump @salesforce/source-deploy-retrieve ([ec03970](https://github.com/salesforcecli/plugin-org/commit/ec03970f66a444aa9c2409a60a3666bfb118ce83))
+
 ## [7.0.23](https://github.com/salesforcecli/plugin-org/compare/7.0.22...7.0.23) (2026-12-06)
 
 ### Bug Fixes
