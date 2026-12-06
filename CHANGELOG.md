@@ -1,3 +1,9 @@
+## [7.0.21](https://github.com/salesforcecli/plugin-org/compare/7.0.20...7.0.21) (2026-12-06)
+
+### Bug Fixes
+
+- **deps:** bump cross-spawn from 7.0.6 to 7.1.2 ([1153e9f](https://github.com/salesforcecli/plugin-org/commit/1153e9f9e153b2e9b652cc5f5e50d3bbe6fe297e))
+
 ## [7.0.20](https://github.com/salesforcecli/plugin-org/compare/7.0.19...7.0.20) (2026-11-29)
 
 ### Bug Fixes
