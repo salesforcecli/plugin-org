@@ -1,3 +1,9 @@
+## [7.0.25](https://github.com/salesforcecli/plugin-org/compare/7.0.24...7.0.25) (2026-12-07)
+
+### Performance Improvements
+
+- **org list:** check dev hub alongside connection ([#1849](https://github.com/salesforcecli/plugin-org/issues/1849)) ([76d4c3e](https://github.com/salesforcecli/plugin-org/commit/76d4c3ef94831779e81e7631918769aec066ab3f))
+
 ## [7.0.24](https://github.com/salesforcecli/plugin-org/compare/7.0.23...7.0.24) (2026-12-06)
 
 ### Bug Fixes
