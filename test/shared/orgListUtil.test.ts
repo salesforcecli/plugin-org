@@ -95,29 +95,38 @@ const fileNames = ['gaz@foo.org', 'test@org.com'];
 
 describe('orgListUtil tests', () => {
   const spies = new Map();
-  let determineConnectedStatusForNonScratchOrg: sinon.SinonStub;
   let retrieveScratchOrgInfoFromDevHubStub: sinon.SinonStub;
-  let checkNonScratchOrgIsDevHub: sinon.SinonStub;
+  let readAuthFiles: sinon.SinonStub;
+  let authInfoCreate: sinon.SinonStub;
+  let save: sinon.SinonStub;
+  let orgCreate: sinon.SinonStub;
+  let refreshAuth: sinon.SinonStub;
+  let query: sinon.SinonStub;
   const sandbox = sinon.createSandbox();
 
   describe('readLocallyValidatedMetaConfigsGroupedByOrgType', () => {
     afterEach(() => spies.clear());
 
     beforeEach(() => {
-      sandbox.stub(AuthInfo, 'create');
+      save = sandbox.stub().resolves();
+      authInfoCreate = sandbox.stub(AuthInfo, 'create').resolves({ save } as unknown as AuthInfo);
 
-      stubMethod(sandbox, OrgListUtil, 'readAuthFiles').resolves([orgAuthConfig, expiredAuthConfig, devHubConfig]);
-      determineConnectedStatusForNonScratchOrg = stubMethod(
-        sandbox,
-        OrgListUtil,
-        'determineConnectedStatusForNonScratchOrg'
-      ).resolves('Connected');
+      readAuthFiles = stubMethod(sandbox, OrgListUtil, 'readAuthFiles').resolves([
+        orgAuthConfig,
+        expiredAuthConfig,
+        devHubConfig,
+      ]);
+      orgCreate = stubMethod(sandbox, Org, 'create').resolves(Org.prototype);
+      stubMethod(sandbox, Org.prototype, 'getField').returns(undefined);
+      stubMethod(sandbox, Org.prototype, 'getUsername').returns(devHubConfigFields.username);
+      query = sandbox.stub().resolves({ records: [] });
+      stubMethod(sandbox, Org.prototype, 'getConnection').returns({ query });
+      refreshAuth = stubMethod(sandbox, Org.prototype, 'refreshAuth').resolves();
       retrieveScratchOrgInfoFromDevHubStub = stubMethod(
         sandbox,
         OrgListUtil,
         'retrieveScratchOrgInfoFromDevHub'
       ).resolves([orgScratchOrgInfo, expiredOrgScratchOrgInfo]);
-      checkNonScratchOrgIsDevHub = stubMethod(sandbox, OrgListUtil, 'checkNonScratchOrgIsDevHub').resolves(true);
 
       spies.set('reduceScratchOrgInfo', sandbox.spy(OrgListUtil, 'reduceScratchOrgInfo'));
       stubMethod(sandbox, ConfigAggregator, 'create').resolves({
@@ -143,11 +152,6 @@ describe('orgListUtil tests', () => {
       expect(orgs.scratchOrgs.length).to.equal(2);
       expect(orgs.scratchOrgs[0]).to.haveOwnProperty('username').to.equal('gaz@foo.org');
       expect(orgs.nonScratchOrgs.length).to.equal(1);
-
-      // devhub is updated to be true
-      expect(checkNonScratchOrgIsDevHub.called).to.be.true;
-      expect(orgs.nonScratchOrgs[0].isDevHub).to.be.true;
-      expect(determineConnectedStatusForNonScratchOrg.calledOnce).to.be.true;
       expect(retrieveScratchOrgInfoFromDevHubStub.calledOnce).to.be.true;
     });
 
@@ -156,11 +160,11 @@ describe('orgListUtil tests', () => {
 
       // we didn't check the status, so the hub is still not known to be a devhub
       expect(orgs.nonScratchOrgs[0].isDevHub).to.be.false;
-      expect(checkNonScratchOrgIsDevHub.called).to.be.false;
 
       expect(orgs.nonScratchOrgs.every((nonScratchOrg) => nonScratchOrg.connectedStatus === undefined)).to.be.true;
 
-      expect(determineConnectedStatusForNonScratchOrg.called).to.be.false;
+      expect(refreshAuth.called).to.be.false;
+      expect(query.called).to.be.false;
     });
 
     it('skipconnectionstatus with default', async () => {
@@ -169,7 +173,7 @@ describe('orgListUtil tests', () => {
       expect(orgs.other.every((org) => org.connectedStatus !== undefined)).to.be.true;
       expect(orgs.sandboxes.every((org) => org.connectedStatus !== undefined)).to.be.true;
 
-      expect(determineConnectedStatusForNonScratchOrg.called).to.be.true;
+      expect(refreshAuth.called).to.be.true;
     });
 
     it('should omit sensitive information and catergorise active and non-active scracth orgs', async () => {
@@ -206,24 +210,18 @@ describe('orgListUtil tests', () => {
     });
 
     it('handles connection errors for non-scratch orgs', async () => {
-      determineConnectedStatusForNonScratchOrg.restore();
-      stubMethod(sandbox, Org, 'create').returns(Org.prototype);
-      stubMethod(sandbox, Org.prototype, 'getField').returns(undefined);
-      stubMethod(sandbox, Org.prototype, 'getUsername').returns(devHubConfigFields.username);
-      stubMethod(sandbox, Org.prototype, 'refreshAuth').rejects({ message: 'bad auth' });
+      // the dev hub query succeeds, but the org is not connected, so the result must be ignored
+      refreshAuth.rejects({ message: 'bad auth' });
 
       const orgGroups = await OrgListUtil.readLocallyValidatedMetaConfigsGroupedByOrgType(fileNames, false);
       expect(orgGroups.nonScratchOrgs).to.have.length(1);
       expect(orgGroups.nonScratchOrgs[0].connectedStatus).to.equal('bad auth');
-      expect(checkNonScratchOrgIsDevHub.called).to.be.false;
+      expect(orgGroups.nonScratchOrgs[0].isDevHub).to.be.false;
+      expect(authInfoCreate.called).to.be.false;
     });
 
     it('handles html responses for non-scratch orgs under maintenance', async () => {
-      determineConnectedStatusForNonScratchOrg.restore();
-      stubMethod(sandbox, Org, 'create').returns(Org.prototype);
-      stubMethod(sandbox, Org.prototype, 'getField').returns(undefined);
-      stubMethod(sandbox, Org.prototype, 'getUsername').returns(devHubConfigFields.username);
-      stubMethod(sandbox, Org.prototype, 'refreshAuth').rejects({
+      refreshAuth.rejects({
         message: `<html>
   <body>
   <center>
@@ -242,15 +240,10 @@ describe('orgListUtil tests', () => {
       const orgGroups = await OrgListUtil.readLocallyValidatedMetaConfigsGroupedByOrgType(fileNames, false);
       expect(orgGroups.nonScratchOrgs).to.have.length(1);
       expect(orgGroups.nonScratchOrgs[0].connectedStatus).to.equal('Down (Maintenance)');
-      expect(checkNonScratchOrgIsDevHub.called).to.be.false;
     });
 
     it('handles html responses for deactivated/expired non-scratch orgs', async () => {
-      determineConnectedStatusForNonScratchOrg.restore();
-      stubMethod(sandbox, Org, 'create').returns(Org.prototype);
-      stubMethod(sandbox, Org.prototype, 'getField').returns(undefined);
-      stubMethod(sandbox, Org.prototype, 'getUsername').returns(devHubConfigFields.username);
-      stubMethod(sandbox, Org.prototype, 'refreshAuth').rejects({
+      refreshAuth.rejects({
         message: `
 <!DOCTYPE HTML>
 <html lang=en-US>
@@ -266,17 +259,65 @@ describe('orgListUtil tests', () => {
       const orgGroups = await OrgListUtil.readLocallyValidatedMetaConfigsGroupedByOrgType(fileNames, false);
       expect(orgGroups.nonScratchOrgs).to.have.length(1);
       expect(orgGroups.nonScratchOrgs[0].connectedStatus).to.equal('Bad Response');
-      expect(checkNonScratchOrgIsDevHub.called).to.be.false;
     });
 
     it('handles auth file problems for non-scratch orgs', async () => {
-      determineConnectedStatusForNonScratchOrg.restore();
-      stubMethod(sandbox, Org, 'create').rejects({ message: 'bad file' });
+      orgCreate.rejects({ message: 'bad file' });
 
       const orgGroups = await OrgListUtil.readLocallyValidatedMetaConfigsGroupedByOrgType(fileNames, false);
       expect(orgGroups.nonScratchOrgs).to.have.length(1);
       expect(orgGroups.nonScratchOrgs[0].connectedStatus).to.equal('bad file');
-      expect(checkNonScratchOrgIsDevHub.called).to.be.false;
+    });
+
+    describe('dev hub check', () => {
+      it('marks a connected org that can query ScratchOrgInfo as a dev hub and saves it', async () => {
+        const orgGroups = await OrgListUtil.readLocallyValidatedMetaConfigsGroupedByOrgType(fileNames, false);
+        expect(orgGroups.nonScratchOrgs[0]).to.include({ connectedStatus: 'Connected', isDevHub: true });
+        expect(save.args).to.deep.equal([[{ isDevHub: true }]]);
+      });
+
+      it('saves isDevHub false for a connected org without ScratchOrgInfo', async () => {
+        query.rejects({ errorCode: 'INVALID_TYPE' });
+
+        const orgGroups = await OrgListUtil.readLocallyValidatedMetaConfigsGroupedByOrgType(fileNames, false);
+        expect(orgGroups.nonScratchOrgs[0]).to.include({ connectedStatus: 'Connected', isDevHub: false });
+        expect(save.args).to.deep.equal([[{ isDevHub: false }]]);
+      });
+
+      it('reports isDevHub false when saving the result fails', async () => {
+        authInfoCreate.rejects(new Error('cannot write auth file'));
+
+        const orgGroups = await OrgListUtil.readLocallyValidatedMetaConfigsGroupedByOrgType(fileNames, false);
+        expect(orgGroups.nonScratchOrgs[0]).to.include({ connectedStatus: 'Connected', isDevHub: false });
+      });
+
+      it('does not query an org already known to be a dev hub', async () => {
+        readAuthFiles.resolves([
+          orgAuthConfig,
+          expiredAuthConfig,
+          { ...devHubConfig, getFields: () => ({ ...devHubConfigFields, isDevHub: true }) },
+        ]);
+
+        const orgGroups = await OrgListUtil.readLocallyValidatedMetaConfigsGroupedByOrgType(fileNames, false);
+        expect(orgGroups.nonScratchOrgs[0]).to.include({ connectedStatus: 'Connected', isDevHub: true });
+        expect(query.called).to.be.false;
+        expect(authInfoCreate.called).to.be.false;
+      });
+
+      it('starts the dev hub query before the connection check finishes', async () => {
+        let finishRefresh = (): void => {};
+        refreshAuth.returns(new Promise<void>((resolve) => (finishRefresh = resolve)));
+
+        const pending = OrgListUtil.readLocallyValidatedMetaConfigsGroupedByOrgType(fileNames, false);
+        for (let i = 0; i < 20 && !query.called; i++) {
+          // eslint-disable-next-line no-await-in-loop
+          await new Promise((resolve) => setImmediate(resolve));
+        }
+        const queriedBeforeRefresh = query.called;
+        finishRefresh();
+        await pending;
+        expect(queriedBeforeRefresh).to.be.true;
+      });
     });
 
     describe('secret redaction', () => {

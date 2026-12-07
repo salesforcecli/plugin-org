@@ -92,10 +92,14 @@ export class OrgListUtil {
         orgs.nonScratchOrgs.map(async (fields) => {
           if (!skipConnection && fields.username) {
             // skip completely if we're skipping the connection
-            fields.connectedStatus = await OrgListUtil.determineConnectedStatusForNonScratchOrg(fields.username);
-            if (!fields.isDevHub && fields.connectedStatus === 'Connected') {
+            const { connectedStatus, isDevHub } = await OrgListUtil.determineConnectedStatusAndDevHub(
+              fields.username,
               // activating DevHub setting is irreversible so don't waste time checking any org we already know is a hub
-              fields.isDevHub = await OrgListUtil.checkNonScratchOrgIsDevHub(fields.username);
+              { checkDevHub: !fields.isDevHub }
+            );
+            fields.connectedStatus = connectedStatus;
+            if (isDevHub !== undefined) {
+              fields.isDevHub = isDevHub;
             }
           }
           return fields;
@@ -337,44 +341,50 @@ export class OrgListUtil {
   }
 
   /**
-   * Asks the org if it's a devHub.  Because the dev hub setting can't be deactivated, only ask orgs that aren't already stored as hubs.
-   * This has a number of side effects, including updating the AuthInfo files and
-   *
-   * @param username org to check for devHub status
-   * @returns {Promise.<boolean>}
-   */
-  public static async checkNonScratchOrgIsDevHub(username: string): Promise<boolean> {
-    try {
-      const org = await Org.create({ aliasOrUsername: username });
-      // true forces a server check instead of relying on AuthInfo file cache
-      return await org.determineIfDevHubOrg(true);
-    } catch {
-      return false;
-    }
-  }
-
-  /**
    * retrieves the connection info of an nonscratch org
    *
    * @param username The username used when the org was authenticated
    * @returns {Promise.<string>}
    */
   public static async determineConnectedStatusForNonScratchOrg(username: string): Promise<string | undefined> {
+    return (await OrgListUtil.determineConnectedStatusAndDevHub(username, { checkDevHub: false })).connectedStatus;
+  }
+
+  /**
+   * Gets the connection status and, if asked, whether the org is a Dev Hub. Both requests run at once on one
+   * connection; the Dev Hub result is used and saved only when the org is connected.
+   */
+  private static async determineConnectedStatusAndDevHub(
+    username: string,
+    { checkDevHub }: { checkDevHub: boolean }
+  ): Promise<{ connectedStatus?: string; isDevHub?: boolean }> {
+    let org: Org;
     try {
-      const org = await Org.create({ aliasOrUsername: username });
-
-      if (org.getField(Org.Fields.DEV_HUB_USERNAME)) {
-        return;
-      }
-
-      try {
-        await org.refreshAuth();
-        return 'Connected';
-      } catch (err) {
-        return await authErrorHandler(err, org.getUsername() as string);
-      }
+      org = await Org.create({ aliasOrUsername: username });
     } catch (err) {
-      return authErrorHandler(err, username);
+      return { connectedStatus: await authErrorHandler(err, username) };
+    }
+    if (org.getField(Org.Fields.DEV_HUB_USERNAME)) {
+      return {};
+    }
+
+    // run both at once to save a round trip; an org that is not connected also gets the dev hub query, whose result is ignored
+    const [connectedStatus, isDevHub] = await Promise.all([
+      org.refreshAuth().then(
+        () => 'Connected',
+        (err: unknown) => authErrorHandler(err, org.getUsername() as string)
+      ),
+      checkDevHub ? queryIsDevHub(org) : undefined,
+    ]);
+    if (connectedStatus !== 'Connected' || isDevHub === undefined) {
+      return { connectedStatus };
+    }
+    try {
+      const authInfo = await AuthInfo.create({ username });
+      await authInfo.save({ isDevHub });
+      return { connectedStatus, isDevHub };
+    } catch {
+      return { connectedStatus, isDevHub: false };
     }
   }
 }
@@ -411,6 +421,16 @@ const removeRestrictedInfoFromConfig = (
 const sandboxFilter = (org: AuthFieldsFromFS): boolean => Boolean(org.isSandbox);
 const regularOrgFilter = (org: AuthFieldsFromFS): boolean => !org.isSandbox && !org.isDevHub;
 const devHubFilter = (org: AuthFieldsFromFS): boolean => Boolean(org.isDevHub);
+
+/** Same check as Org.determineIfDevHubOrg, without saving the result */
+const queryIsDevHub = async (org: Org): Promise<boolean> => {
+  try {
+    await org.getConnection().query('SELECT Id FROM ScratchOrgInfo limit 1');
+    return true;
+  } catch {
+    return false;
+  }
+};
 
 const authErrorHandler = async (err: unknown, username: string): Promise<string> => {
   const error = err as SfError;
