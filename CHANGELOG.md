@@ -1,3 +1,9 @@
+## [7.0.26](https://github.com/salesforcecli/plugin-org/compare/7.0.25...7.0.26) (2026-12-09)
+
+### Performance Improvements
+
+- **org list:** run the API version lookup beside the connection check ([#1850](https://github.com/salesforcecli/plugin-org/issues/1850)) ([0376e83](https://github.com/salesforcecli/plugin-org/commit/0376e83b12e258e4bcf08ffa5cbf831a5db0b77f))
+
 ## [7.0.25](https://github.com/salesforcecli/plugin-org/compare/7.0.24...7.0.25) (2026-12-07)
 
 ### Performance Improvements
