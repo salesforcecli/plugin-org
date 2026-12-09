@@ -113,6 +113,7 @@ export default class OrgCreateScratch extends SfCommand<ScratchCreateResponse> {
     // so we don't repeat them here.
     'config-bundle': Flags.string({
       summary: messages.getMessage('flags.config-bundle.summary'),
+      description: messages.getMessage('flags.config-bundle.description'),
       aliases: ['configuration-bundle'],
       exclusive: ['snapshot', 'source-org'],
       helpGroup: definitionFileHelpGroupName,

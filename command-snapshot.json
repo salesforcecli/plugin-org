@@ -58,7 +58,7 @@
   {
     "alias": ["env:create:scratch"],
     "command": "org:create:scratch",
-    "flagAliases": [],
+    "flagAliases": ["configuration-bundle"],
     "flagChars": ["a", "c", "d", "e", "f", "i", "m", "s", "t", "v", "w", "y"],
     "flags": [
       "admin-email",
