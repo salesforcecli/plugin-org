@@ -66,6 +66,7 @@
       "api-version",
       "async",
       "client-id",
+      "config-bundle",
       "definition-file",
       "description",
       "duration-days",

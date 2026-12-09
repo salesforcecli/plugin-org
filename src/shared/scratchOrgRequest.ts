@@ -35,6 +35,7 @@ export const buildScratchOrgRequest = async (
       : {}),
     ...(flags.edition ? { edition: flags.edition } : {}),
     ...(flags.snapshot ? { snapshot: flags.snapshot } : {}),
+    ...(flags['config-bundle'] ? { configurationBundle: flags['config-bundle'] } : {}),
     ...(flags.username ? { username: flags.username } : {}),
     ...(flags.description ? { description: flags.description } : {}),
     ...(flags.name ? { orgName: flags.name } : {}),

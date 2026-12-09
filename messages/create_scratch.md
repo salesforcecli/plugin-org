@@ -71,6 +71,10 @@ Don't include second-generation managed package (2GP) ancestors in the scratch o
 
 Salesforce edition of the scratch org. Overrides the value of the "edition" option in the definition file, if set.
 
+# flags.config-bundle.summary
+
+Configuration bundle to apply to the scratch org. Overrides the value of the "configurationBundle" option in the definition file, if set.
+
 # flags.snapshot.summary
 
 Name of the snapshot to use when creating this scratch org. Overrides the value of the "snapshot" option in the defintion file, if set.
