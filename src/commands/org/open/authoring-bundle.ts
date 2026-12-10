@@ -17,6 +17,7 @@
 import { Flags } from '@salesforce/sf-plugins-core';
 import { Messages } from '@salesforce/core';
 import { OrgOpenCommandBase } from '../../../shared/orgOpenCommandBase.js';
+import { BROWSERS } from '../../../shared/browsers.js';
 import { type OrgOpenOutput } from '../../../shared/orgTypes.js';
 
 Messages.importMessagesDirectoryFromMetaUrl(import.meta.url);
@@ -40,7 +41,7 @@ export class OrgOpenAuthoringBundle extends OrgOpenCommandBase<OrgOpenOutput> {
     browser: Flags.option({
       char: 'b',
       summary: messages.getMessage('flags.browser.summary'),
-      options: ['chrome', 'edge', 'firefox'] as const, // These are ones supported by "open" package
+      options: BROWSERS, // These are ones supported by "open" package
       exclusive: ['url-only', 'private'],
     })(),
     'url-only': Flags.boolean({

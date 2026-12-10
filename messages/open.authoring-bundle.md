@@ -28,7 +28,7 @@ Open the org in the default browser using private (incognito) mode.
 
 # flags.browser.summary
 
-Browser where the org opens.
+Browser where the org opens. Overrides the org-browser configuration variable.
 
 # flags.url-only.summary
 

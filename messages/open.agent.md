@@ -8,7 +8,7 @@ Use the --api-name flag to open an agent using its API name in the Agentforce Bu
 
 To generate the URL but not launch it in your browser, specify --url-only.
 
-To open Agentforce Builder in a specific browser, use the --browser flag. Supported browsers are "chrome", "edge", and "firefox". If you don't specify --browser, the org opens in your default browser.
+To open Agentforce Builder in a specific browser, use the --browser flag. Supported browsers are "chrome", "edge", "firefox", "brave", and "safari" (macOS only). If you don't specify --browser, the org opens in the browser set with the "org-browser" configuration variable, or in your system default browser if the variable isn't set. To set a default browser for the current project, run "sf config set org-browser=<browser>"; add --global to set it for all projects. The --private flag always uses your system default browser.
 
 # examples
 
@@ -42,7 +42,7 @@ Open the agent in the default browser using private (incognito) mode.
 
 # flags.browser.summary
 
-Browser where the org opens.
+Browser where the org opens. Overrides the org-browser configuration variable.
 
 # flags.url-only.summary
 
