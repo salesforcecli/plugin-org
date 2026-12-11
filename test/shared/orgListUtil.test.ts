@@ -287,11 +287,15 @@ describe('orgListUtil tests', () => {
     });
 
     describe('API version lookup', () => {
+      const nonScratchConnectedStatus = async (): Promise<string | undefined> =>
+        (await OrgListUtil.readLocallyValidatedMetaConfigsGroupedByOrgType(fileNames, false)).nonScratchOrgs[0]
+          .connectedStatus;
+
       it('checks the connection without waiting for the version lookup', async () => {
         let finishLookup = (): void => {};
         retrieveMaxApiVersion.returns(new Promise<void>((resolve) => (finishLookup = resolve)));
 
-        const pending = OrgListUtil.determineConnectedStatusForNonScratchOrg('gaz@foo.org');
+        const pending = nonScratchConnectedStatus();
         const checkedBeforeLookup = await waitFor(refreshAuth);
         finishLookup();
         expect(await pending).to.equal('Connected');
@@ -302,7 +306,7 @@ describe('orgListUtil tests', () => {
         let resolveHost = (): void => {};
         isResolvable.returns(new Promise<void>((resolve) => (resolveHost = resolve)));
 
-        const pending = OrgListUtil.determineConnectedStatusForNonScratchOrg('gaz@foo.org');
+        const pending = nonScratchConnectedStatus();
         const sentBeforeResolve = await waitFor(refreshAuth);
         const orgCreatedBeforeResolve = orgCreate.called;
         resolveHost();
@@ -311,19 +315,19 @@ describe('orgListUtil tests', () => {
       });
 
       it('looks up the API version once when org-api-version is not set', async () => {
-        await OrgListUtil.determineConnectedStatusForNonScratchOrg('gaz@foo.org');
+        await nonScratchConnectedStatus();
         expect(retrieveMaxApiVersion.callCount).to.equal(1);
       });
 
       it('checks the connection at the org-api-version, without a version lookup, when it is set', async () => {
         getPropertyValue.withArgs('org-api-version').returns('58.0');
-        expect(await OrgListUtil.determineConnectedStatusForNonScratchOrg('gaz@foo.org')).to.equal('Connected');
+        expect(await nonScratchConnectedStatus()).to.equal('Connected');
         expect(connectionCreate.firstCall.args[0]).to.nested.include({ 'connectionOptions.version': '58.0' });
         expect(retrieveMaxApiVersion.called).to.be.false;
       });
 
       it('checks the connection at API version 51.0 when org-api-version is not set', async () => {
-        await OrgListUtil.determineConnectedStatusForNonScratchOrg('gaz@foo.org');
+        await nonScratchConnectedStatus();
         expect(connectionCreate.firstCall.args[0]).to.nested.include({ 'connectionOptions.version': '51.0' });
       });
 
@@ -333,7 +337,7 @@ describe('orgListUtil tests', () => {
         retrieveMaxApiVersion.returns(new Promise<void>((resolve) => (finishLookup = resolve)));
         let settled = false;
 
-        const pending = OrgListUtil.determineConnectedStatusForNonScratchOrg('gaz@foo.org').then((status) => {
+        const pending = nonScratchConnectedStatus().then((status) => {
           settled = true;
           return status;
         });
@@ -345,15 +349,13 @@ describe('orgListUtil tests', () => {
 
       it('reports a host that does not resolve without checking the connection', async () => {
         isResolvable.rejects(new SfError('The org cannot be found', 'DomainNotFoundError'));
-        expect(await OrgListUtil.determineConnectedStatusForNonScratchOrg('gaz@foo.org')).to.equal(
-          'DomainNotFoundError'
-        );
+        expect(await nonScratchConnectedStatus()).to.equal('DomainNotFoundError');
         expect(refreshAuth.called).to.be.false;
       });
 
       it('reports the org as connected when the version lookup fails', async () => {
         retrieveMaxApiVersion.rejects(new Error('version lookup failed'));
-        expect(await OrgListUtil.determineConnectedStatusForNonScratchOrg('gaz@foo.org')).to.equal('Connected');
+        expect(await nonScratchConnectedStatus()).to.equal('Connected');
       });
     });
 
