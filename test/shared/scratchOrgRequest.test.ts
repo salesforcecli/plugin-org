@@ -58,6 +58,72 @@ describe('buildScratchOrgRequest function', () => {
     expect(result.orgConfig).to.deep.equal({ snapshot: 'my-snapshot-name' });
   });
 
+  describe('configuration-bundle', () => {
+    it('edition + configuration-bundle become edition + configurationBundle', async () => {
+      const flags = await paramsToFlags(['--edition', 'developer', '--configuration-bundle', 'SSOT']);
+      const result = await buildScratchOrgRequest(flags);
+      expect(result.orgConfig).to.deep.equal({ edition: 'developer', configurationBundle: 'SSOT' });
+    });
+
+    it('config-bundle is an alias of configuration-bundle', async () => {
+      const flags = await paramsToFlags(['--edition', 'developer', '--config-bundle', 'SSOT']);
+      const result = await buildScratchOrgRequest(flags);
+      expect(result.orgConfig).to.deep.equal({ edition: 'developer', configurationBundle: 'SSOT' });
+    });
+
+    it('the alias is also exclusive with snapshot', async () => {
+      try {
+        await paramsToFlags(['--config-bundle', 'SSOT', '--snapshot', 'my-snapshot-name']);
+        expect.fail('expected parse to fail');
+      } catch (err) {
+        expect((err as Error).message).to.include('cannot also be provided');
+      }
+    });
+
+    it('configuration-bundle alone is passed through (core checks that an edition exists)', async () => {
+      const flags = await paramsToFlags(['--configuration-bundle', 'SSOT']);
+      const result = await buildScratchOrgRequest(flags);
+      expect(result.orgConfig).to.deep.equal({ configurationBundle: 'SSOT' });
+    });
+
+    it('does not validate the value (core does)', async () => {
+      const flags = await paramsToFlags(['--edition', 'developer', '--configuration-bundle', 'whatever']);
+      const result = await buildScratchOrgRequest(flags);
+      expect(result.orgConfig).to.deep.equal({ edition: 'developer', configurationBundle: 'whatever' });
+    });
+
+    it('works together with a definition file', async () => {
+      const flags = await paramsToFlags([
+        '--definition-file',
+        'test/shared/scratch-def.json',
+        '--configuration-bundle',
+        'SSOT',
+      ]);
+      const result = await buildScratchOrgRequest(flags);
+      expect(result.orgConfig).to.have.property('configurationBundle', 'SSOT');
+    });
+
+    [
+      ['--snapshot', 'my-snapshot-name'],
+      ['--source-org', '00D123456789012'],
+    ].forEach(([flag, value]) => {
+      it(`cannot be combined with ${flag} (either order)`, async () => {
+        for (const params of [
+          ['--configuration-bundle', 'SSOT', flag, value],
+          [flag, value, '--configuration-bundle', 'SSOT'],
+        ]) {
+          try {
+            // eslint-disable-next-line no-await-in-loop
+            await paramsToFlags(params);
+            expect.fail(`expected parse to fail for ${params.join(' ')}`);
+          } catch (err) {
+            expect((err as Error).message).to.include('cannot also be provided');
+          }
+        }
+      });
+    });
+  });
+
   describe('source-org', () => {
     it('valid source-org as only flag', async () => {
       const flags = await paramsToFlags(['--source-org', '00D123456789012']);
