@@ -106,15 +106,15 @@ export default class OrgCreateScratch extends SfCommand<ScratchCreateResponse> {
       char: 's',
       summary: messages.getMessage('flags.snapshot.summary'),
       description: messages.getMessage('flags.snapshot.description'),
-      exclusive: ['edition', 'source-org', 'config-bundle'],
+      exclusive: ['edition', 'source-org', 'configuration-bundle'],
       helpGroup: definitionFileHelpGroupName,
     }),
     // The valid values and all other rules (edition, conflicts) are validated in @salesforce/core,
     // so we don't repeat them here.
-    'config-bundle': Flags.string({
-      summary: messages.getMessage('flags.config-bundle.summary'),
-      description: messages.getMessage('flags.config-bundle.description'),
-      aliases: ['configuration-bundle'],
+    'configuration-bundle': Flags.string({
+      summary: messages.getMessage('flags.configuration-bundle.summary'),
+      description: messages.getMessage('flags.configuration-bundle.description'),
+      aliases: ['config-bundle'],
       exclusive: ['snapshot', 'source-org'],
       helpGroup: definitionFileHelpGroupName,
     }),
@@ -179,7 +179,7 @@ export default class OrgCreateScratch extends SfCommand<ScratchCreateResponse> {
     'source-org': Flags.salesforceId({
       summary: messages.getMessage('flags.source-org.summary'),
       description: messages.getMessage('flags.source-org.description'),
-      exclusive: ['edition', 'snapshot', 'config-bundle'],
+      exclusive: ['edition', 'snapshot', 'configuration-bundle'],
       startsWith: '00D',
       length: 15,
       helpGroup: definitionFileHelpGroupName,

@@ -58,36 +58,36 @@ describe('buildScratchOrgRequest function', () => {
     expect(result.orgConfig).to.deep.equal({ snapshot: 'my-snapshot-name' });
   });
 
-  describe('config-bundle', () => {
-    it('edition + config-bundle become edition + configurationBundle', async () => {
-      const flags = await paramsToFlags(['--edition', 'developer', '--config-bundle', 'SSOT']);
+  describe('configuration-bundle', () => {
+    it('edition + configuration-bundle become edition + configurationBundle', async () => {
+      const flags = await paramsToFlags(['--edition', 'developer', '--configuration-bundle', 'SSOT']);
       const result = await buildScratchOrgRequest(flags);
       expect(result.orgConfig).to.deep.equal({ edition: 'developer', configurationBundle: 'SSOT' });
     });
 
-    it('configuration-bundle is an alias of config-bundle', async () => {
-      const flags = await paramsToFlags(['--edition', 'developer', '--configuration-bundle', 'SSOT']);
+    it('config-bundle is an alias of configuration-bundle', async () => {
+      const flags = await paramsToFlags(['--edition', 'developer', '--config-bundle', 'SSOT']);
       const result = await buildScratchOrgRequest(flags);
       expect(result.orgConfig).to.deep.equal({ edition: 'developer', configurationBundle: 'SSOT' });
     });
 
     it('the alias is also exclusive with snapshot', async () => {
       try {
-        await paramsToFlags(['--configuration-bundle', 'SSOT', '--snapshot', 'my-snapshot-name']);
+        await paramsToFlags(['--config-bundle', 'SSOT', '--snapshot', 'my-snapshot-name']);
         expect.fail('expected parse to fail');
       } catch (err) {
         expect((err as Error).message).to.include('cannot also be provided');
       }
     });
 
-    it('config-bundle alone is passed through (core checks that an edition exists)', async () => {
-      const flags = await paramsToFlags(['--config-bundle', 'SSOT']);
+    it('configuration-bundle alone is passed through (core checks that an edition exists)', async () => {
+      const flags = await paramsToFlags(['--configuration-bundle', 'SSOT']);
       const result = await buildScratchOrgRequest(flags);
       expect(result.orgConfig).to.deep.equal({ configurationBundle: 'SSOT' });
     });
 
     it('does not validate the value (core does)', async () => {
-      const flags = await paramsToFlags(['--edition', 'developer', '--config-bundle', 'whatever']);
+      const flags = await paramsToFlags(['--edition', 'developer', '--configuration-bundle', 'whatever']);
       const result = await buildScratchOrgRequest(flags);
       expect(result.orgConfig).to.deep.equal({ edition: 'developer', configurationBundle: 'whatever' });
     });
@@ -96,7 +96,7 @@ describe('buildScratchOrgRequest function', () => {
       const flags = await paramsToFlags([
         '--definition-file',
         'test/shared/scratch-def.json',
-        '--config-bundle',
+        '--configuration-bundle',
         'SSOT',
       ]);
       const result = await buildScratchOrgRequest(flags);
@@ -109,8 +109,8 @@ describe('buildScratchOrgRequest function', () => {
     ].forEach(([flag, value]) => {
       it(`cannot be combined with ${flag} (either order)`, async () => {
         for (const params of [
-          ['--config-bundle', 'SSOT', flag, value],
-          [flag, value, '--config-bundle', 'SSOT'],
+          ['--configuration-bundle', 'SSOT', flag, value],
+          [flag, value, '--configuration-bundle', 'SSOT'],
         ]) {
           try {
             // eslint-disable-next-line no-await-in-loop

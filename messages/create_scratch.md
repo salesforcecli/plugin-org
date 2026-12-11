@@ -41,7 +41,7 @@ You must specify a Dev Hub to create a scratch org, either with the --target-dev
 
 - Create a Developer edition scratch org with the SSOT configuration bundle:
 
-  <%= config.bin %> <%= command.id %> --edition developer --config-bundle SSOT --alias my-scratch-org --target-dev-hub MyHub
+  <%= config.bin %> <%= command.id %> --edition developer --configuration-bundle SSOT --alias my-scratch-org --target-dev-hub MyHub
 
 - Create a scratch org from a snapshot called "NightlyBranch"; be sure you specify the same Dev Hub org associated with the snapshot. We recommend you increase the --wait time because creating a scratch org from a snapshot can take a while:
 
@@ -75,17 +75,17 @@ Don't include second-generation managed package (2GP) ancestors in the scratch o
 
 Salesforce edition of the scratch org. Overrides the value of the "edition" option in the definition file, if set.
 
-# flags.config-bundle.summary
+# flags.configuration-bundle.summary
 
 Configuration bundle to apply to the scratch org. Overrides the value of the "configurationBundle" option in the definition file, if set.
 
-# flags.config-bundle.description
+# flags.configuration-bundle.description
 
 Currently supported value: SSOT. The value isn't case sensitive.
 
 A configuration bundle requires the Developer or Enterprise edition, set with --edition or in the definition file. You can't combine it with --snapshot, --source-org, a template, or sample data (hasSampleData set to true).
 
-You can also use the flag name --configuration-bundle.
+You can also use the flag name --config-bundle.
 
 # flags.snapshot.summary
 

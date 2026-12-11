@@ -251,39 +251,41 @@ describe('env create scratch NUTs', () => {
 
     describe('failures (no org is created)', () => {
       it('rejects a bundle without an edition', () => {
-        execCmd('org:create:scratch --config-bundle SSOT', { ensureExitCode: 'nonZero' });
+        execCmd('org:create:scratch --configuration-bundle SSOT', { ensureExitCode: 'nonZero' });
       });
       it('rejects an unsupported bundle', () => {
-        execCmd('org:create:scratch --edition developer --config-bundle NOPE', { ensureExitCode: 'nonZero' });
+        execCmd('org:create:scratch --edition developer --configuration-bundle NOPE', { ensureExitCode: 'nonZero' });
       });
       it('rejects an unsupported edition', () => {
-        execCmd('org:create:scratch --edition professional --config-bundle SSOT', { ensureExitCode: 'nonZero' });
+        execCmd('org:create:scratch --edition professional --configuration-bundle SSOT', { ensureExitCode: 'nonZero' });
       });
-      it('rejects --config-bundle with --snapshot', () => {
+      it('rejects --configuration-bundle with --snapshot', () => {
+        const { stderr } = execCmd(
+          'org:create:scratch --edition developer --configuration-bundle SSOT --snapshot nope',
+          {
+            ensureExitCode: 'nonZero',
+          }
+        ).shellOutput;
+        expect(stderr).to.include('cannot also be provided');
+      });
+      it('rejects --configuration-bundle with --source-org', () => {
+        const { stderr } = execCmd('org:create:scratch --configuration-bundle SSOT --source-org 00D000000000000', {
+          ensureExitCode: 'nonZero',
+        }).shellOutput;
+        expect(stderr).to.include('cannot also be provided');
+      });
+      it('rejects the alias --config-bundle with --snapshot', () => {
         const { stderr } = execCmd('org:create:scratch --edition developer --config-bundle SSOT --snapshot nope', {
           ensureExitCode: 'nonZero',
         }).shellOutput;
         expect(stderr).to.include('cannot also be provided');
       });
-      it('rejects --config-bundle with --source-org', () => {
-        const { stderr } = execCmd('org:create:scratch --config-bundle SSOT --source-org 00D000000000000', {
-          ensureExitCode: 'nonZero',
-        }).shellOutput;
-        expect(stderr).to.include('cannot also be provided');
-      });
-      it('rejects the alias --configuration-bundle with --snapshot', () => {
-        const { stderr } = execCmd(
-          'org:create:scratch --edition developer --configuration-bundle SSOT --snapshot nope',
-          { ensureExitCode: 'nonZero' }
-        ).shellOutput;
-        expect(stderr).to.include('cannot also be provided');
-      });
     });
 
     describe('successes', () => {
-      it('creates an org with --config-bundle (not case sensitive)', () => {
+      it('creates an org with --configuration-bundle (not case sensitive)', () => {
         const resp = execCmd<ScratchCreateResponse>(
-          'org:create:scratch --edition developer --config-bundle ssot --json --wait 60',
+          'org:create:scratch --edition developer --configuration-bundle ssot --json --wait 60',
           { ensureExitCode: 0 }
         ).jsonOutput?.result;
         assert(resp?.username);
