@@ -23,6 +23,7 @@ import { OrgListResult, defaultHubEmoji, defaultOrgEmoji } from '../../src/comma
 import { OrgDisplayReturn } from '../../src/shared/orgTypes.js';
 
 let hubOrgUsername: string;
+let hubOrgId: string;
 config.truncateThreshold = 0;
 
 const verifyHumanResults = (
@@ -75,6 +76,8 @@ describe('Org Command NUT', () => {
 
     assert(session.hubOrg.username);
     hubOrgUsername = session.hubOrg?.username;
+    assert(session.hubOrg.orgId);
+    hubOrgId = session.hubOrg.orgId;
 
     const defaultOrg = session.orgs.get('default');
     const aliasOrg = session.orgs.get('anAlias');
@@ -167,7 +170,7 @@ describe('Org Command NUT', () => {
       const result = execCmd<OrgListResult>('org:display --json', { ensureExitCode: 0 }).jsonOutput?.result;
       expect(result).to.be.ok;
       expect(result).to.include({
-        devHubId: hubOrgUsername,
+        devHubId: hubOrgId,
         username: defaultUsername,
       });
     });
@@ -176,7 +179,7 @@ describe('Org Command NUT', () => {
         .jsonOutput?.result;
       expect(result).to.be.ok;
       expect(result).to.include({
-        devHubId: hubOrgUsername,
+        devHubId: hubOrgId,
         username: aliasedUsername,
       });
     });

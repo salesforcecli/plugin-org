@@ -82,7 +82,6 @@ export class OrgDisplayCommand extends SfCommand<OrgDisplayReturn> {
     const returnValue: OrgDisplayReturn = {
       // renamed properties
       id: fields.orgId,
-      devHubId: fields.devHubUsername,
 
       // copied properties
       apiVersion: fields.instanceApiVersion,
@@ -144,7 +143,7 @@ export class OrgDisplayCommand extends SfCommand<OrgDisplayReturn> {
     if (result) {
       return {
         status: result.Status,
-        devHubId: hubUsername,
+        devHubId: result.devHubOrgId,
         expirationDate: result.ExpirationDate,
         createdBy: result.CreatedBy?.Username,
         edition: result.Edition ?? undefined, // null for snapshot orgs, possibly others.  Marking it undefined keeps it out of json output
