@@ -342,13 +342,17 @@ export class OrgListUtil {
   }
 
   /**
-   * retrieves the connection info of an nonscratch org
+   * Checks the org's connection. Waits for the host to resolve before it sends the request (slow for a new org).
    *
-   * @param username The username used when the org was authenticated
-   * @returns {Promise.<string>}
+   * @returns 'Connected', or the reason the org is not connected
    */
-  public static async determineConnectedStatusForNonScratchOrg(username: string): Promise<string | undefined> {
-    return (await OrgListUtil.determineConnectedStatusAndDevHub(username, { checkDevHub: false })).connectedStatus;
+  public static async determineConnectedStatus(org: Org): Promise<string> {
+    try {
+      await org.getConnection().isResolvable();
+    } catch (err) {
+      return authErrorHandler(err, org.getUsername() as string);
+    }
+    return refreshAuthStatus(org);
   }
 
   /**
@@ -386,10 +390,7 @@ export class OrgListUtil {
 
     // run both at once to save a round trip; an org that is not connected also gets the dev hub query, whose result is ignored
     const [connectedStatus, isDevHub] = await Promise.all([
-      org.refreshAuth().then(
-        () => 'Connected',
-        (err: unknown) => authErrorHandler(err, org.getUsername() as string)
-      ),
+      refreshAuthStatus(org),
       checkDevHub ? queryIsDevHub(org) : undefined,
       versionLookup,
     ]);
@@ -453,6 +454,12 @@ const queryIsDevHub = async (org: Org): Promise<boolean> => {
     return false;
   }
 };
+
+const refreshAuthStatus = (org: Org): Promise<string> =>
+  org.refreshAuth().then(
+    () => 'Connected',
+    (err: unknown) => authErrorHandler(err, org.getUsername() as string)
+  );
 
 const authErrorHandler = async (err: unknown, username: string): Promise<string> => {
   const error = err as SfError;
