@@ -1,3 +1,9 @@
+## [7.0.27](https://github.com/salesforcecli/plugin-org/compare/7.0.26...7.0.27) (2026-12-13)
+
+### Bug Fixes
+
+- **deps:** bump @oclif/multi-stage-output from 1.0.9 to 1.0.13 ([d769856](https://github.com/salesforcecli/plugin-org/commit/d7698560c10509413723453f4c1c5bc7924cfd84))
+
 ## [7.0.26](https://github.com/salesforcecli/plugin-org/compare/7.0.25...7.0.26) (2026-12-09)
 
 ### Performance Improvements
