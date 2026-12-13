@@ -1,3 +1,9 @@
+## [7.0.29](https://github.com/salesforcecli/plugin-org/compare/7.0.28...7.0.29) (2026-12-13)
+
+### Bug Fixes
+
+- **deps:** bump @oclif/core from 5.1.12 to 5.1.17 ([ccca6bb](https://github.com/salesforcecli/plugin-org/commit/ccca6bb8d1d9962ecf0d5085a1cca7869caa9331))
+
 ## [7.0.28](https://github.com/salesforcecli/plugin-org/compare/7.0.27...7.0.28) (2026-12-13)
 
 ### Bug Fixes
