@@ -20,6 +20,7 @@ import fs from 'node:fs/promises';
 import {
   Org,
   AuthInfo,
+  Connection,
   Global,
   Logger,
   Messages,
@@ -358,13 +359,28 @@ export class OrgListUtil {
     username: string,
     { checkDevHub }: { checkDevHub: boolean }
   ): Promise<{ connectedStatus?: string; isDevHub?: boolean }> {
+    let authInfo: AuthInfo;
+    let connection: Connection;
     let org: Org;
+    let orgApiVersion: string | undefined;
     try {
-      org = await Org.create({ aliasOrUsername: username });
+      authInfo = await AuthInfo.create({ username });
+      orgApiVersion = (await ConfigAggregator.create()).getPropertyValue<string>(OrgConfigProperties.ORG_API_VERSION);
+      // passing a version stops Connection.create looking it up before the checks
+      connection = await Connection.create({
+        authInfo,
+        connectionOptions: { version: orgApiVersion ?? CHECK_API_VERSION },
+      });
+      // send nothing until the host resolves, as Connection.create does before its version lookup (slow for a new org)
+      await connection.isResolvable();
+      org = await Org.create({ connection });
     } catch (err) {
       return { connectedStatus: await authErrorHandler(err, username) };
     }
+    // the version lookup and save Connection.create does when org-api-version is not set, run beside the checks instead of before them
+    const versionLookup = orgApiVersion ? undefined : connection.retrieveMaxApiVersion().catch(() => undefined);
     if (org.getField(Org.Fields.DEV_HUB_USERNAME)) {
+      await versionLookup;
       return {};
     }
 
@@ -375,12 +391,12 @@ export class OrgListUtil {
         (err: unknown) => authErrorHandler(err, org.getUsername() as string)
       ),
       checkDevHub ? queryIsDevHub(org) : undefined,
+      versionLookup,
     ]);
     if (connectedStatus !== 'Connected' || isDevHub === undefined) {
       return { connectedStatus };
     }
     try {
-      const authInfo = await AuthInfo.create({ username });
       await authInfo.save({ isDevHub });
       return { connectedStatus, isDevHub };
     } catch {
@@ -422,7 +438,13 @@ const sandboxFilter = (org: AuthFieldsFromFS): boolean => Boolean(org.isSandbox)
 const regularOrgFilter = (org: AuthFieldsFromFS): boolean => !org.isSandbox && !org.isDevHub;
 const devHubFilter = (org: AuthFieldsFromFS): boolean => Boolean(org.isDevHub);
 
-/** Same check as Org.determineIfDevHubOrg, without saving the result */
+// same fixed version @salesforce/core uses for its dev hub check at login (AuthInfo.determineIfDevHub)
+const CHECK_API_VERSION = '51.0';
+
+/**
+ * Same check as Org.determineIfDevHubOrg in @salesforce/core, without saving the result; keep the query in step with it
+ * https://github.com/forcedotcom/sfdx-core/blob/main/src/org/org.ts
+ */
 const queryIsDevHub = async (org: Org): Promise<boolean> => {
   try {
     await org.getConnection().query('SELECT Id FROM ScratchOrgInfo limit 1');

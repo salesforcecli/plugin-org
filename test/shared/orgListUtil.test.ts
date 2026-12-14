@@ -17,7 +17,7 @@
 import fs from 'node:fs/promises';
 import { expect } from 'chai';
 import sinon from 'sinon';
-import { AuthInfo, ConfigAggregator, Org } from '@salesforce/core';
+import { AuthInfo, ConfigAggregator, Connection, Org, SfError } from '@salesforce/core';
 import { stubMethod } from '@salesforce/ts-sinon';
 import { OrgListUtil } from '../../src/shared/orgListUtil.js';
 import utils from '../../src/shared/utils.js';
@@ -97,19 +97,37 @@ describe('orgListUtil tests', () => {
   const spies = new Map();
   let retrieveScratchOrgInfoFromDevHubStub: sinon.SinonStub;
   let readAuthFiles: sinon.SinonStub;
-  let authInfoCreate: sinon.SinonStub;
   let save: sinon.SinonStub;
   let orgCreate: sinon.SinonStub;
   let refreshAuth: sinon.SinonStub;
+  let connectionCreate: sinon.SinonStub;
   let query: sinon.SinonStub;
+  let getPropertyValue: sinon.SinonStub;
+  let isResolvable: sinon.SinonStub;
+  let retrieveMaxApiVersion: sinon.SinonStub;
   const sandbox = sinon.createSandbox();
+  const waitFor = async (stub: sinon.SinonStub): Promise<boolean> => {
+    for (let i = 0; i < 20 && !stub.called; i++) {
+      // eslint-disable-next-line no-await-in-loop
+      await new Promise((resolve) => setImmediate(resolve));
+    }
+    return stub.called;
+  };
 
   describe('readLocallyValidatedMetaConfigsGroupedByOrgType', () => {
     afterEach(() => spies.clear());
 
     beforeEach(() => {
       save = sandbox.stub().resolves();
-      authInfoCreate = sandbox.stub(AuthInfo, 'create').resolves({ save } as unknown as AuthInfo);
+      sandbox.stub(AuthInfo, 'create').resolves({ save } as unknown as AuthInfo);
+      query = sandbox.stub().resolves({ records: [] });
+      isResolvable = sandbox.stub().resolves(true);
+      retrieveMaxApiVersion = sandbox.stub().resolves('68.0');
+      connectionCreate = stubMethod(sandbox, Connection, 'create').resolves({
+        isResolvable,
+        retrieveMaxApiVersion,
+      });
+      getPropertyValue = sandbox.stub().returns(undefined);
 
       readAuthFiles = stubMethod(sandbox, OrgListUtil, 'readAuthFiles').resolves([
         orgAuthConfig,
@@ -117,11 +135,10 @@ describe('orgListUtil tests', () => {
         devHubConfig,
       ]);
       orgCreate = stubMethod(sandbox, Org, 'create').resolves(Org.prototype);
-      stubMethod(sandbox, Org.prototype, 'getField').returns(undefined);
-      stubMethod(sandbox, Org.prototype, 'getUsername').returns(devHubConfigFields.username);
-      query = sandbox.stub().resolves({ records: [] });
       stubMethod(sandbox, Org.prototype, 'getConnection').returns({ query });
       refreshAuth = stubMethod(sandbox, Org.prototype, 'refreshAuth').resolves();
+      stubMethod(sandbox, Org.prototype, 'getField').returns(undefined);
+      stubMethod(sandbox, Org.prototype, 'getUsername').returns(devHubConfigFields.username);
       retrieveScratchOrgInfoFromDevHubStub = stubMethod(
         sandbox,
         OrgListUtil,
@@ -134,7 +151,7 @@ describe('orgListUtil tests', () => {
           defaultusername: orgAuthConfigFields.username,
           defaultdevhubusername: devHubConfigFields.username,
         }),
-        getPropertyValue: () => {},
+        getPropertyValue,
       });
 
       stubMethod(sandbox, fs, 'stat').resolves({ atime: 'test' });
@@ -217,7 +234,7 @@ describe('orgListUtil tests', () => {
       expect(orgGroups.nonScratchOrgs).to.have.length(1);
       expect(orgGroups.nonScratchOrgs[0].connectedStatus).to.equal('bad auth');
       expect(orgGroups.nonScratchOrgs[0].isDevHub).to.be.false;
-      expect(authInfoCreate.called).to.be.false;
+      expect(save.called).to.be.false;
     });
 
     it('handles html responses for non-scratch orgs under maintenance', async () => {
@@ -269,6 +286,77 @@ describe('orgListUtil tests', () => {
       expect(orgGroups.nonScratchOrgs[0].connectedStatus).to.equal('bad file');
     });
 
+    describe('API version lookup', () => {
+      it('checks the connection without waiting for the version lookup', async () => {
+        let finishLookup = (): void => {};
+        retrieveMaxApiVersion.returns(new Promise<void>((resolve) => (finishLookup = resolve)));
+
+        const pending = OrgListUtil.determineConnectedStatusForNonScratchOrg('gaz@foo.org');
+        const checkedBeforeLookup = await waitFor(refreshAuth);
+        finishLookup();
+        expect(await pending).to.equal('Connected');
+        expect(checkedBeforeLookup).to.be.true;
+      });
+
+      it('sends nothing to the org until its host resolves', async () => {
+        let resolveHost = (): void => {};
+        isResolvable.returns(new Promise<void>((resolve) => (resolveHost = resolve)));
+
+        const pending = OrgListUtil.determineConnectedStatusForNonScratchOrg('gaz@foo.org');
+        const sentBeforeResolve = await waitFor(refreshAuth);
+        const orgCreatedBeforeResolve = orgCreate.called;
+        resolveHost();
+        expect(await pending).to.equal('Connected');
+        expect([sentBeforeResolve, orgCreatedBeforeResolve]).to.deep.equal([false, false]);
+      });
+
+      it('looks up the API version once when org-api-version is not set', async () => {
+        await OrgListUtil.determineConnectedStatusForNonScratchOrg('gaz@foo.org');
+        expect(retrieveMaxApiVersion.callCount).to.equal(1);
+      });
+
+      it('checks the connection at the org-api-version, without a version lookup, when it is set', async () => {
+        getPropertyValue.withArgs('org-api-version').returns('58.0');
+        expect(await OrgListUtil.determineConnectedStatusForNonScratchOrg('gaz@foo.org')).to.equal('Connected');
+        expect(connectionCreate.firstCall.args[0]).to.nested.include({ 'connectionOptions.version': '58.0' });
+        expect(retrieveMaxApiVersion.called).to.be.false;
+      });
+
+      it('checks the connection at API version 51.0 when org-api-version is not set', async () => {
+        await OrgListUtil.determineConnectedStatusForNonScratchOrg('gaz@foo.org');
+        expect(connectionCreate.firstCall.args[0]).to.nested.include({ 'connectionOptions.version': '51.0' });
+      });
+
+      it('waits for the version lookup before returning for an org with a dev hub', async () => {
+        (Org.prototype.getField as sinon.SinonStub).withArgs(Org.Fields.DEV_HUB_USERNAME).returns('hub@foo.org');
+        let finishLookup = (): void => {};
+        retrieveMaxApiVersion.returns(new Promise<void>((resolve) => (finishLookup = resolve)));
+        let settled = false;
+
+        const pending = OrgListUtil.determineConnectedStatusForNonScratchOrg('gaz@foo.org').then((status) => {
+          settled = true;
+          return status;
+        });
+        await waitFor(retrieveMaxApiVersion);
+        const settledBeforeLookup = settled;
+        finishLookup();
+        expect([await pending, settledBeforeLookup, refreshAuth.called]).to.deep.equal([undefined, false, false]);
+      });
+
+      it('reports a host that does not resolve without checking the connection', async () => {
+        isResolvable.rejects(new SfError('The org cannot be found', 'DomainNotFoundError'));
+        expect(await OrgListUtil.determineConnectedStatusForNonScratchOrg('gaz@foo.org')).to.equal(
+          'DomainNotFoundError'
+        );
+        expect(refreshAuth.called).to.be.false;
+      });
+
+      it('reports the org as connected when the version lookup fails', async () => {
+        retrieveMaxApiVersion.rejects(new Error('version lookup failed'));
+        expect(await OrgListUtil.determineConnectedStatusForNonScratchOrg('gaz@foo.org')).to.equal('Connected');
+      });
+    });
+
     describe('dev hub check', () => {
       it('marks a connected org that can query ScratchOrgInfo as a dev hub and saves it', async () => {
         const orgGroups = await OrgListUtil.readLocallyValidatedMetaConfigsGroupedByOrgType(fileNames, false);
@@ -285,7 +373,7 @@ describe('orgListUtil tests', () => {
       });
 
       it('reports isDevHub false when saving the result fails', async () => {
-        authInfoCreate.rejects(new Error('cannot write auth file'));
+        save.rejects(new Error('cannot write auth file'));
 
         const orgGroups = await OrgListUtil.readLocallyValidatedMetaConfigsGroupedByOrgType(fileNames, false);
         expect(orgGroups.nonScratchOrgs[0]).to.include({ connectedStatus: 'Connected', isDevHub: false });
@@ -301,7 +389,7 @@ describe('orgListUtil tests', () => {
         const orgGroups = await OrgListUtil.readLocallyValidatedMetaConfigsGroupedByOrgType(fileNames, false);
         expect(orgGroups.nonScratchOrgs[0]).to.include({ connectedStatus: 'Connected', isDevHub: true });
         expect(query.called).to.be.false;
-        expect(authInfoCreate.called).to.be.false;
+        expect(save.called).to.be.false;
       });
 
       it('starts the dev hub query before the connection check finishes', async () => {
@@ -309,11 +397,7 @@ describe('orgListUtil tests', () => {
         refreshAuth.returns(new Promise<void>((resolve) => (finishRefresh = resolve)));
 
         const pending = OrgListUtil.readLocallyValidatedMetaConfigsGroupedByOrgType(fileNames, false);
-        for (let i = 0; i < 20 && !query.called; i++) {
-          // eslint-disable-next-line no-await-in-loop
-          await new Promise((resolve) => setImmediate(resolve));
-        }
-        const queriedBeforeRefresh = query.called;
+        const queriedBeforeRefresh = await waitFor(query);
         finishRefresh();
         await pending;
         expect(queriedBeforeRefresh).to.be.true;
