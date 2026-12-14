@@ -292,6 +292,21 @@ describe('env create scratch NUTs', () => {
     });
 
     describe('successes', () => {
+      // The ConfigurationBundle field on ScratchOrgInfo exists from API v69 (release 266).
+      // Skip these tests if the Dev Hub is on an older release.
+      before(function () {
+        const { stdout } = execCmd(`api request rest /services/data --target-org ${session.hubOrg.username}`, {
+          cli: 'sf',
+          ensureExitCode: 0,
+        }).shellOutput;
+        const latest = Math.max(...(JSON.parse(stdout) as Array<{ version: string }>).map((v) => Number(v.version)));
+        if (latest < 69) {
+          // eslint-disable-next-line no-console
+          console.log(`Skipping: the Dev Hub supports API v${latest}, the configuration bundle needs v69 or later.`);
+          this.skip();
+        }
+      });
+
       it('creates an org with --configuration-bundle (not case sensitive)', () => {
         const resp = execCmd<ScratchCreateResponse>(
           'org:create:scratch --edition developer --configuration-bundle ssot --json --wait 60',
