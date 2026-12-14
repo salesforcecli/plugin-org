@@ -251,13 +251,22 @@ describe('env create scratch NUTs', () => {
 
     describe('failures (no org is created)', () => {
       it('rejects a bundle without an edition', () => {
-        execCmd('org:create:scratch --configuration-bundle SSOT', { ensureExitCode: 'nonZero' });
+        const { stderr } = execCmd('org:create:scratch --configuration-bundle SSOT', {
+          ensureExitCode: 'nonZero',
+        }).shellOutput;
+        expect(stderr).to.include('configuration bundle requires an edition');
       });
       it('rejects an unsupported bundle', () => {
-        execCmd('org:create:scratch --edition developer --configuration-bundle NOPE', { ensureExitCode: 'nonZero' });
+        const { stderr } = execCmd('org:create:scratch --edition developer --configuration-bundle NOPE', {
+          ensureExitCode: 'nonZero',
+        }).shellOutput;
+        expect(stderr).to.include("isn't supported. Supported values: SSOT");
       });
       it('rejects an unsupported edition', () => {
-        execCmd('org:create:scratch --edition professional --configuration-bundle SSOT', { ensureExitCode: 'nonZero' });
+        const { stderr } = execCmd('org:create:scratch --edition professional --configuration-bundle SSOT', {
+          ensureExitCode: 'nonZero',
+        }).shellOutput;
+        expect(stderr).to.include('Use a Developer or Enterprise edition');
       });
       it('rejects --configuration-bundle with --snapshot', () => {
         const { stderr } = execCmd(
