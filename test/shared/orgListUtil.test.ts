@@ -425,6 +425,37 @@ describe('orgListUtil tests', () => {
           expect(org.accessToken).to.include('[REDACTED]');
         }
       });
+
+      it('redacts the tokens and removes the client secret of linked client apps', async () => {
+        const clientApps = {
+          myApp: {
+            clientId: 'my-client-id',
+            clientSecret: 'app-secret',
+            accessToken: 'app-access-token',
+            refreshToken: 'app-refresh-token',
+            oauthFlow: 'web',
+          },
+        };
+        readAuthFiles.resolves([
+          { ...orgAuthConfig, getFields: () => ({ ...orgAuthConfigFields, clientApps }) },
+          expiredAuthConfig,
+          { ...devHubConfig, getFields: () => ({ ...devHubConfigFields, clientApps }) },
+        ]);
+        const orgs = await OrgListUtil.readLocallyValidatedMetaConfigsGroupedByOrgType(fileNames, false);
+        const output = JSON.stringify(orgs);
+        for (const secret of ['app-secret', 'app-access-token', 'app-refresh-token']) {
+          expect(output).to.not.include(secret);
+        }
+        for (const org of [...orgs.scratchOrgs, ...orgs.nonScratchOrgs].filter((o) => o.clientApps)) {
+          expect(org.clientApps?.myApp).to.deep.equal({
+            clientId: 'my-client-id',
+            oauthFlow: 'web',
+            accessToken: '[REDACTED] Client app tokens are not shown',
+            refreshToken: '[REDACTED] Client app tokens are not shown',
+          });
+        }
+        expect([...orgs.scratchOrgs, ...orgs.nonScratchOrgs].filter((o) => o.clientApps)).to.have.length(2);
+      });
     });
 
     describe('SF_TEMP_SHOW_SECRETS env var has no effect', () => {

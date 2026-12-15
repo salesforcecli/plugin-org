@@ -31,6 +31,7 @@ import {
 } from '@salesforce/core';
 import type { Record } from '@jsforce/jsforce-node';
 import { omit } from '@salesforce/kit';
+import { isObject } from '@salesforce/ts-types';
 import utils, { isDefined } from './utils.js';
 import type {
   ScratchOrgInfoSObject,
@@ -423,8 +424,32 @@ const identifyDefaultOrgs = (
   };
 };
 
+type ClientApps = NonNullable<AuthFieldsFromFS['clientApps']>;
+
+/**
+ * Linked client apps with their tokens redacted and their client secret removed. The real values stay in the auth
+ * file, where core reads them through `Connection.create({ clientApp })`. The shape matches core's type so the
+ * command schemas don't change. Malformed entries are dropped so one bad auth file can't break the command.
+ *
+ * No CLI command uses client app tokens, so by design no command shows them. Core keeps them in the auth file for
+ * programmatic use through `Connection.create({ clientApp })`. Don't add a way to print them (for example, to
+ * `org auth show-access-token`). See W-25065965.
+ */
+const redactClientApps = (clientApps: ClientApps): ClientApps => {
+  const redacted = secretsMessages.getMessage('redacted.clientAppToken');
+  return Object.fromEntries(
+    Object.entries(clientApps)
+      .filter(([, app]) => isObject(app))
+      .map(([name, app]) => [
+        name,
+        { clientId: app.clientId, oauthFlow: app.oauthFlow, accessToken: redacted, refreshToken: redacted },
+      ])
+  );
+};
+
 /**
  * Helper utility to remove sensitive information from a scratch org auth config. By default refreshTokens and client secrets are removed.
+ * Linked client apps keep their names and client IDs, but their tokens are redacted and their client secrets removed.
  *
  * @param {*} config - scratch org auth object.
  * @param {string[]} properties - properties to exclude ex ['refreshToken', 'clientSecret']
@@ -433,7 +458,10 @@ const identifyDefaultOrgs = (
 const removeRestrictedInfoFromConfig = (
   config: AuthFieldsFromFS,
   properties: string[] = ['refreshToken', 'clientSecret']
-): AuthFieldsFromFS => omit<Omit<AuthFieldsFromFS, 'refreshToken' | 'clientSecret'>>(config, properties);
+): AuthFieldsFromFS => {
+  const result = omit<Omit<AuthFieldsFromFS, 'refreshToken' | 'clientSecret'>>(config, properties);
+  return config.clientApps ? { ...result, clientApps: redactClientApps(config.clientApps) } : result;
+};
 
 const sandboxFilter = (org: AuthFieldsFromFS): boolean => Boolean(org.isSandbox);
 const regularOrgFilter = (org: AuthFieldsFromFS): boolean => !org.isSandbox && !org.isDevHub;
