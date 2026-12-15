@@ -241,6 +241,96 @@ describe('env create scratch NUTs', () => {
     });
   });
 
+  describe('configuration bundle', () => {
+    // the bundle is stored on the Dev Hub's ScratchOrgInfo record, so ask the Dev Hub
+    const queryBundle = (username: string): string | undefined =>
+      execCmd<{ records: Array<{ ConfigurationBundle?: string }> }>(
+        `data query --target-org ${session.hubOrg.username} --query "SELECT ConfigurationBundle FROM ScratchOrgInfo WHERE SignupUsername = '${username}'" --json`,
+        { cli: 'sf', ensureExitCode: 0 }
+      ).jsonOutput?.result.records[0]?.ConfigurationBundle;
+
+    describe('failures (no org is created)', () => {
+      it('rejects a bundle without an edition', () => {
+        const { stderr } = execCmd('org:create:scratch --configuration-bundle SSOT', {
+          ensureExitCode: 'nonZero',
+        }).shellOutput;
+        expect(stderr).to.include('configuration bundle requires an edition');
+      });
+      it('rejects an unsupported bundle', () => {
+        const { stderr } = execCmd('org:create:scratch --edition developer --configuration-bundle NOPE', {
+          ensureExitCode: 'nonZero',
+        }).shellOutput;
+        expect(stderr).to.include("isn't supported. Supported values: SSOT");
+      });
+      it('rejects an unsupported edition', () => {
+        const { stderr } = execCmd('org:create:scratch --edition professional --configuration-bundle SSOT', {
+          ensureExitCode: 'nonZero',
+        }).shellOutput;
+        expect(stderr).to.include('Use a Developer or Enterprise edition');
+      });
+      it('rejects --configuration-bundle with --snapshot', () => {
+        const { stderr } = execCmd(
+          'org:create:scratch --edition developer --configuration-bundle SSOT --snapshot nope',
+          {
+            ensureExitCode: 'nonZero',
+          }
+        ).shellOutput;
+        expect(stderr).to.include('cannot also be provided');
+      });
+      it('rejects --configuration-bundle with --source-org', () => {
+        const { stderr } = execCmd('org:create:scratch --configuration-bundle SSOT --source-org 00D000000000000', {
+          ensureExitCode: 'nonZero',
+        }).shellOutput;
+        expect(stderr).to.include('cannot also be provided');
+      });
+      it('rejects the alias --config-bundle with --snapshot', () => {
+        const { stderr } = execCmd('org:create:scratch --edition developer --config-bundle SSOT --snapshot nope', {
+          ensureExitCode: 'nonZero',
+        }).shellOutput;
+        expect(stderr).to.include('cannot also be provided');
+      });
+    });
+
+    describe('successes', () => {
+      // The ConfigurationBundle field on ScratchOrgInfo exists from API v69 (release 266).
+      // Skip these tests if the Dev Hub is on an older release.
+      before(function () {
+        const { stdout } = execCmd(`api request rest /services/data --target-org ${session.hubOrg.username}`, {
+          cli: 'sf',
+          ensureExitCode: 0,
+        }).shellOutput;
+        const latest = Math.max(...(JSON.parse(stdout) as Array<{ version: string }>).map((v) => Number(v.version)));
+        if (latest < 69) {
+          // eslint-disable-next-line no-console
+          console.log(`Skipping: the Dev Hub supports API v${latest}, the configuration bundle needs v69 or later.`);
+          this.skip();
+        }
+      });
+
+      it('creates an org with --configuration-bundle (not case sensitive)', () => {
+        const resp = execCmd<ScratchCreateResponse>(
+          'org:create:scratch --edition developer --configuration-bundle ssot --json --wait 60',
+          { ensureExitCode: 0 }
+        ).jsonOutput?.result;
+        assert(resp?.username);
+        expect(queryBundle(resp.username)).to.equal('SSOT');
+      });
+      it('creates an org with configurationBundle from the definition file', async () => {
+        await fs.promises.writeFile(
+          path.join(session.project.dir, 'config', 'project-scratch-def-bundle.json'),
+          JSON.stringify({ orgName: 'bundle nut', edition: 'Developer', configurationBundle: 'SSOT' }),
+          'utf-8'
+        );
+        const resp = execCmd<ScratchCreateResponse>(
+          'org:create:scratch -f config/project-scratch-def-bundle.json --json --wait 60',
+          { ensureExitCode: 0 }
+        ).jsonOutput?.result;
+        assert(resp?.username);
+        expect(queryBundle(resp.username)).to.equal('SSOT');
+      });
+    });
+  });
+
   describe('partial success', () => {
     before(async () => {
       // create settings that will fail to deploy
