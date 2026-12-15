@@ -1,3 +1,9 @@
+## [7.0.30](https://github.com/salesforcecli/plugin-org/compare/7.0.29...7.0.30) (2026-12-15)
+
+### Bug Fixes
+
+- redact client app fields in org list output ([#1860](https://github.com/salesforcecli/plugin-org/issues/1860)) ([08598c2](https://github.com/salesforcecli/plugin-org/commit/08598c2b44abc8e59213168f865d04a1f3c94ac7))
+
 ## [7.0.29](https://github.com/salesforcecli/plugin-org/compare/7.0.28...7.0.29) (2026-12-13)
 
 ### Bug Fixes
