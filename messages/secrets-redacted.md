@@ -9,3 +9,7 @@
 # redacted.userPassword
 
 [REDACTED] Use 'sf org auth show-user-password' to view
+
+# redacted.clientAppToken
+
+[REDACTED] Client app tokens are not shown
