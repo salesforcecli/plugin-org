@@ -21,13 +21,15 @@ import { Connection, Messages, Org, SfdcUrl, SfError } from '@salesforce/core';
 import { env } from '@salesforce/kit';
 import utils, { getWindowsPrivateBrowserApp, handleDomainError } from './orgOpenUtils.js';
 import { type OrgOpenOutput } from './orgTypes.js';
+import { type Browser, getBrowserApp } from './browsers.js';
+import { getConfiguredBrowser } from './configuredBrowser.js';
 
 Messages.importMessagesDirectoryFromMetaUrl(import.meta.url);
 const messages = Messages.loadMessages('@salesforce/plugin-org', 'open');
 
 type OrgOpenFlags = {
   'url-only': boolean;
-  browser?: 'chrome' | 'firefox' | 'edge';
+  browser?: Browser;
   path?: string;
   private: boolean;
 };
@@ -79,8 +81,11 @@ export abstract class OrgOpenCommandBase<T> extends SfCommand<T> {
     }
 
     let openOptions: import('open').Options = {};
-    if (flags.browser) {
-      openOptions = { app: { name: apps[flags.browser] } };
+    // precedence: --browser flag, then the org-browser config variable (SF_ORG_BROWSER, local config, global config).
+    // --private always uses the system default browser, so the config variable is only consulted without it.
+    const browser = flags.browser ?? (flags.private ? undefined : await getConfiguredBrowser((msg) => this.warn(msg)));
+    if (browser) {
+      openOptions = { app: { name: getBrowserApp(browser) } };
     } else if (flags.private) {
       if (platform() === 'win32') {
         openOptions = { app: await getWindowsPrivateBrowserApp() };

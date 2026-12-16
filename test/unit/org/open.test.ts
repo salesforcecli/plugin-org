@@ -19,6 +19,7 @@ import fs from 'node:fs';
 import { join } from 'node:path';
 import * as process from 'node:process';
 import { assert, expect } from 'chai';
+import { apps } from 'open';
 import { Connection, Messages, Org, SfdcUrl, SfError } from '@salesforce/core';
 import { stubMethod } from '@salesforce/ts-sinon';
 import { MockTestOrgData, shouldThrow, TestContext } from '@salesforce/core/testSetup';
@@ -335,6 +336,65 @@ describe('org:open', () => {
       expect(spies.get('resolver').callCount).to.equal(1);
       expect(spies.get('open').callCount).to.equal(1);
       expect(spies.get('open').args[0][1]).to.not.eql({});
+    });
+
+    it('accepts brave and safari as browser names', async () => {
+      spies.set('resolver', stubMethod($$.SANDBOX, SfdcUrl.prototype, 'checkLightningDomain').resolves('1.1.1.1'));
+      await OrgOpenCommand.run(['--json', '--targetusername', testOrg.username, '-b', 'brave']);
+      expect(spies.get('open').callCount).to.equal(1);
+      expect(spies.get('open').args[0][1].app.name).to.equal(apps.brave);
+      expect(OrgOpenCommand.flags.browser.options).to.include.members(['brave', 'safari']);
+    });
+
+    describe('org-browser config variable', () => {
+      const originalEnv = process.env.SF_ORG_BROWSER;
+
+      beforeEach(() => {
+        spies.set('resolver', stubMethod($$.SANDBOX, SfdcUrl.prototype, 'checkLightningDomain').resolves('1.1.1.1'));
+        delete process.env.SF_ORG_BROWSER;
+      });
+
+      afterEach(() => {
+        if (originalEnv === undefined) delete process.env.SF_ORG_BROWSER;
+        else process.env.SF_ORG_BROWSER = originalEnv;
+      });
+
+      it('uses the configured browser when --browser is not specified', async () => {
+        await $$.stubConfig({ 'org-browser': 'brave' });
+        await OrgOpenCommand.run(['--json', '--targetusername', testOrg.username]);
+        expect(spies.get('open').args[0][1].app.name).to.equal(apps.brave);
+      });
+
+      it('prefers the --browser flag over the configured browser', async () => {
+        await $$.stubConfig({ 'org-browser': 'brave' });
+        await OrgOpenCommand.run(['--json', '--targetusername', testOrg.username, '-b', 'firefox']);
+        expect(spies.get('open').args[0][1].app.name).to.equal(apps.firefox);
+      });
+
+      it('prefers SF_ORG_BROWSER over the configured browser', async () => {
+        await $$.stubConfig({ 'org-browser': 'brave' });
+        process.env.SF_ORG_BROWSER = 'firefox';
+        await OrgOpenCommand.run(['--json', '--targetusername', testOrg.username]);
+        expect(spies.get('open').args[0][1].app.name).to.equal(apps.firefox);
+      });
+
+      it('ignores the configured browser with --private', async () => {
+        await $$.stubConfig({ 'org-browser': 'brave' });
+        await OrgOpenCommand.run(['--json', '--targetusername', testOrg.username, '--private']);
+        expect(spies.get('open').args[0][1].app.name).to.equal(apps.browserPrivate);
+      });
+
+      it('warns about and ignores an unsupported configured browser', async () => {
+        await $$.stubConfig({ 'org-browser': 'netscape' });
+        await OrgOpenCommand.run(['--json', '--targetusername', testOrg.username]);
+        expect(spies.get('open').args[0][1]).to.deep.equal({});
+        expect((sfCommandUxStubs.warn.args.flat() as string[]).join(' ')).to.include('netscape');
+      });
+
+      it('uses the system default browser when nothing is configured', async () => {
+        await OrgOpenCommand.run(['--json', '--targetusername', testOrg.username]);
+        expect(spies.get('open').args[0][1]).to.deep.equal({});
+      });
     });
 
     it('does not call open as passed unknown browser name', async () => {
