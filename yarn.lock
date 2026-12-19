@@ -1264,7 +1264,7 @@
     "@nodelib/fs.scandir" "2.1.5"
     fastq "^1.6.0"
 
-"@oclif/core@^5.0.0", "@oclif/core@^5.1.11", "@oclif/core@^5.1.12", "@oclif/core@^5.1.17", "@oclif/core@^5.1.8":
+"@oclif/core@^5.0.0", "@oclif/core@^5.1.11", "@oclif/core@^5.1.17", "@oclif/core@^5.1.8":
   version "5.1.17"
   resolved "https://registry.yarnpkg.com/@oclif/core/-/core-5.1.17.tgz#0adf294475ac7587d6ee26cd42215771abb731f4"
   integrity sha512-1uljF/F9RWNe1ZM+KKTUzIGmLmfhrfMFw39ZV6OFKKGRIil9HavTlbknhyOw63lGWxdwgEnlcVJlJqF/g9CJ0Q==
@@ -1301,12 +1301,12 @@
     react "^19.3.1"
     wrap-ansi "^9.0.2"
 
-"@oclif/plugin-command-snapshot@^6.0.13":
-  version "6.0.13"
-  resolved "https://registry.yarnpkg.com/@oclif/plugin-command-snapshot/-/plugin-command-snapshot-6.0.13.tgz#754fc5faa08fbc22d42987deaa251b46d6278e77"
-  integrity sha512-WqqEF9dYXdpUpa/3IMHqIq91u7iatkX1qup5SRxCD99hvfIMGFk49xA0hkcd2ASYMivAALbBmEzPSvA3DIGyGw==
+"@oclif/plugin-command-snapshot@^6.0.16":
+  version "6.0.16"
+  resolved "https://registry.yarnpkg.com/@oclif/plugin-command-snapshot/-/plugin-command-snapshot-6.0.16.tgz#5a5c200e9b13b5c6d871acd26a1264304eb2f268"
+  integrity sha512-5qsecyjPVOwrZ6Ly4tpC7W7j8MugmSjIzi2uLT/gzPYOX0AFsqyO7/d7jqYAcSt6SQcFw/SIfkj/7R7mDNIy6A==
   dependencies:
-    "@oclif/core" "^5.1.12"
+    "@oclif/core" "^5.1.17"
     ansis "^3.17.0"
     globby "^14.1.0"
     just-diff "^5.2.0"
