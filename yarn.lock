@@ -1548,10 +1548,10 @@
     cli-progress "^3.12.0"
     terminal-link "^3.0.0"
 
-"@salesforce/source-deploy-retrieve@^13.14.5":
-  version "13.14.5"
-  resolved "https://registry.yarnpkg.com/@salesforce/source-deploy-retrieve/-/source-deploy-retrieve-13.14.5.tgz#288c4451bd0cb5a9b32b26011fb2624a99e0da7a"
-  integrity sha512-5QXCQ8dP7S4vbSvetaX1L0SIO6v/qZlDjPSTTe7OpskLCI2Bvv+e13rMSo4UgHiAXHy8e6/YiIzvaWo2Q/sIiQ==
+"@salesforce/source-deploy-retrieve@^13.17.0":
+  version "13.17.0"
+  resolved "https://registry.yarnpkg.com/@salesforce/source-deploy-retrieve/-/source-deploy-retrieve-13.17.0.tgz#ec4f4ec30334b1dacd516bfe4d166d42ba07460f"
+  integrity sha512-kQkXjoMG1a3f93d2w48CVuA4nlAOtveOyME3WlioPPHqeZBufT5QeYVo696wKS7cYAfpBk81wTV5CGxixF97wg==
   dependencies:
     "@salesforce/core" "^9.6.0"
     "@salesforce/kit" "^4.0.9"
@@ -1565,7 +1565,7 @@
     ignore "^5.3.2"
     jszip "^3.10.2"
     mime "2.6.0"
-    minimatch "^11.0.8"
+    minimatch "^11.0.10"
     proxy-agent "^8.0.3"
     tar-stream "^3.2.1"
     yaml "^2.9.1"
@@ -5436,7 +5436,7 @@ minimatch@^10.2.2, minimatch@^10.2.5:
   dependencies:
     brace-expansion "^5.0.8"
 
-minimatch@^11.0.1, minimatch@^11.0.10, minimatch@^11.0.5, minimatch@^11.0.8, "minimatch@^9.0.3 || ^10.1.2 || ^11.0.1":
+minimatch@^11.0.1, minimatch@^11.0.10, minimatch@^11.0.5, "minimatch@^9.0.3 || ^10.1.2 || ^11.0.1":
   version "11.0.13"
   resolved "https://registry.yarnpkg.com/minimatch/-/minimatch-11.0.13.tgz#71d15b63ab3c587fff66f3bbdd4cd23a7b80479d"
   integrity sha512-TWcAlkmh2ownNpGJH476QHAIPg4OOf/tp1RsGS6xsvdc9xmrhRvImOZamqTrcW6z22e/DAuMnGwGPS0loIE88w==
