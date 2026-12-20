@@ -22,7 +22,7 @@
   },
   "devDependencies": {
     "@oclif/plugin-command-snapshot": "^6.0.16",
-    "@salesforce/cli-plugins-testkit": "^5.3.98",
+    "@salesforce/cli-plugins-testkit": "^5.3.101",
     "@salesforce/dev-scripts": "^15.0.1",
     "@salesforce/plugin-command-reference": "^3.1.163",
     "@salesforce/ts-sinon": "^1.4.47",
