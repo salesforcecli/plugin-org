@@ -16,7 +16,9 @@
 
 import { expect, config as chaiConfig } from 'chai';
 import { MockTestOrgData, TestContext } from '@salesforce/core/testSetup';
-import { Connection } from '@salesforce/core';
+import type sinon from 'sinon';
+import { Connection, SfError } from '@salesforce/core';
+import { ensureJsonMap, ensureString } from '@salesforce/ts-types';
 import { stubSfCommandUx } from '@salesforce/sf-plugins-core';
 import { OrgDisplayCommand } from '../../../src/commands/org/display.js';
 import { OrgListUtil } from '../../../src/shared/orgListUtil.js';
@@ -55,7 +57,6 @@ describe('org:display', () => {
   describe('stdout', () => {
     it('includes correct rows in non-json (table) mode with verbose', async () => {
       await $$.stubAuths(testOrg);
-      $$.SANDBOX.stub(OrgListUtil, 'determineConnectedStatusForNonScratchOrg').resolves('Connected');
 
       await OrgDisplayCommand.run(['--targetusername', testOrg.username, '--verbose']);
       const data = sfCommandUxStubs.table.firstCall.args[0].data;
@@ -75,7 +76,6 @@ describe('org:display', () => {
 
     it('includes correct rows in non-json (table) mode', async () => {
       await $$.stubAuths(testOrg);
-      $$.SANDBOX.stub(OrgListUtil, 'determineConnectedStatusForNonScratchOrg').resolves('Connected');
 
       await OrgDisplayCommand.run(['--targetusername', testOrg.username]);
 
@@ -270,9 +270,66 @@ describe('org:display', () => {
     expect(warnCalls.some((w) => typeof w === 'string' && w.includes('SF_TEMP_SHOW_SECRETS'))).to.be.false;
   });
 
-  it('gets non-scratch org connectedStatus');
+  describe('connection check', () => {
+    const CONNECTION_CHECK_URL = /\/services\/data\/v\d+\.\d+$/;
+    let connectionChecks: string[];
+    let failConnectionCheckWith: Error | undefined;
+
+    beforeEach(async () => {
+      connectionChecks = [];
+      failConnectionCheckWith = undefined;
+      await $$.stubAuths(testOrg);
+      $$.fakeConnectionRequest = (request) => {
+        const url = typeof request === 'string' ? request : ensureString(ensureJsonMap(request).url);
+        if (!CONNECTION_CHECK_URL.test(url)) return Promise.resolve({});
+        connectionChecks.push(url);
+        return failConnectionCheckWith ? Promise.reject(failConnectionCheckWith) : Promise.resolve({});
+      };
+    });
+
+    it('gets non-scratch org connectedStatus from one connection check', async () => {
+      const result = await OrgDisplayCommand.run(['--json', '--target-org', testOrg.username]);
+
+      expect(result.connectedStatus).to.equal('Connected');
+      expect(connectionChecks).to.have.lengthOf(1);
+    });
+
+    it('reports why a non-scratch org is not connected and warns', async () => {
+      failConnectionCheckWith = new Error('bad auth');
+
+      const result = await OrgDisplayCommand.run(['--json', '--target-org', testOrg.username]);
+
+      expect(result.connectedStatus).to.equal('bad auth');
+      expect(sfCommandUxStubs.warn.getCalls().flatMap((c) => c.args)).to.deep.equal(['unable to refresh auth for org']);
+    });
+
+    it('sends no connection check when the org host does not resolve', async () => {
+      // with the API version known, creating the connection does not wait for the host
+      await $$.stubConfig({ 'org-api-version': '60.0' });
+      (Connection.prototype.isResolvable as sinon.SinonStub).rejects(
+        new SfError('The org cannot be found', 'DomainNotFoundError')
+      );
+
+      const result = await OrgDisplayCommand.run(['--json', '--target-org', testOrg.username]);
+
+      expect(result.connectedStatus).to.equal('DomainNotFoundError');
+      expect(connectionChecks).to.deep.equal([]);
+      expect(sfCommandUxStubs.warn.getCalls().flatMap((c) => c.args)).to.include('unable to refresh auth for org');
+    });
+
+    it('does not let --api-version change connectedStatus', async () => {
+      $$.fakeConnectionRequest = (request) => {
+        const url = typeof request === 'string' ? request : ensureString(ensureJsonMap(request).url);
+        return url.endsWith('/v99.0') ? Promise.reject(new Error('no such version')) : Promise.resolve({});
+      };
+
+      const result = await OrgDisplayCommand.run(['--json', '--target-org', testOrg.username, '--api-version', '99.0']);
+
+      expect(result.connectedStatus).to.equal('Connected');
+    });
+  });
+
   it('handles properly when username is an accessToken?');
-  it('displays good error when org is not connectable due to DNS');
   it('displays scratch-org-only properties for scratch orgs');
   it('displays no scratch-org-only properties for non-scratch orgs');
 
