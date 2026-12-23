@@ -1,3 +1,9 @@
+## [7.0.33](https://github.com/salesforcecli/plugin-org/compare/7.0.32...7.0.33) (2026-12-23)
+
+### Bug Fixes
+
+- **deps:** bump es-toolkit from 1.53.0 to 1.54.0 ([2edb808](https://github.com/salesforcecli/plugin-org/commit/2edb808d9867d9801a1d43e1856d3cb0577ebc6a))
+
 ## [7.0.32](https://github.com/salesforcecli/plugin-org/compare/7.0.31...7.0.32) (2026-12-20)
 
 ### Bug Fixes
