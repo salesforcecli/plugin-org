@@ -23,6 +23,7 @@ import {
 import { Messages, Org } from '@salesforce/core';
 import { MetadataResolver } from '@salesforce/source-deploy-retrieve';
 import { OrgOpenCommandBase } from '../../shared/orgOpenCommandBase.js';
+import { BROWSERS } from '../../shared/browsers.js';
 import { type OrgOpenOutput } from '../../shared/orgTypes.js';
 
 Messages.importMessagesDirectoryFromMetaUrl(import.meta.url);
@@ -46,7 +47,7 @@ export class OrgOpenCommand extends OrgOpenCommandBase<OrgOpenOutput> {
     browser: Flags.option({
       char: 'b',
       summary: messages.getMessage('flags.browser.summary'),
-      options: ['chrome', 'edge', 'firefox'] as const, // These are ones supported by "open" package
+      options: BROWSERS, // These are ones supported by "open" package
       exclusive: ['url-only', 'private'],
     })(),
     path: Flags.string({

@@ -10,7 +10,7 @@ Use the --source-file flag to open ApexPage, FlexiPage, Flow, or Agent metadata 
 
 To generate a URL but not launch it in your browser, specify --url-only.
 
-To open in a specific browser, use the --browser flag. Supported browsers are "chrome", "edge", and "firefox". If you don't specify --browser, the org opens in your default browser.
+To open in a specific browser, use the --browser flag. Supported browsers are "chrome", "edge", "firefox", "brave", and "safari" (macOS only). If you don't specify --browser, the org opens in the browser set with the "org-browser" configuration variable, or in your system default browser if the variable isn't set. To set a default browser for the current project, run "sf config set org-browser=<browser>"; add --global to set it for all projects. The --private flag always uses your system default browser.
 
 # examples
 
@@ -25,6 +25,11 @@ To open in a specific browser, use the --browser flag. Supported browsers are "c
 - Open the org with alias MyTestOrg1 in the Firefox browser:
 
   $ <%= config.bin %> <%= command.id %> --target-org MyTestOrg1 --browser firefox
+
+- Always open orgs from the current project in Brave, without specifying --browser each time:
+
+  $ <%= config.bin %> config set org-browser=brave
+  $ <%= config.bin %> <%= command.id %>
 
 - Display the navigation URL for the Lightning Experience page for your default org, but don't open the page in a browser:
 
@@ -48,7 +53,7 @@ Open the org in the default browser using private (incognito) mode.
 
 # flags.browser.summary
 
-Browser where the org opens.
+Browser where the org opens. Overrides the org-browser configuration variable.
 
 # flags.source-file.summary
 
