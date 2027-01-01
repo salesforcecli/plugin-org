@@ -146,6 +146,7 @@ describe('org:display', () => {
     expect(commonAssert(result));
     // check specifically `orgName` because it's one of the fields that comes from the payload instead of the auth file
     expect(result.orgName).to.equal('Dreamhouse');
+    expect(result.devHubId).to.equal(testHub.orgId);
   });
 
   it('gets the correct org when username is not the scratch org username and instanceUrl matches', async () => {
