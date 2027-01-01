@@ -53,13 +53,13 @@ export class OrgDisplayCommand extends SfCommand<OrgDisplayReturn> {
   public async run(): Promise<OrgDisplayReturn> {
     const { flags } = await this.parse(OrgDisplayCommand);
     this.org = flags['target-org'];
-    this.org.getConnection(flags['api-version']);
-    try {
-      await this.org.refreshAuth();
-    } catch {
+    // checked before --api-version is applied, so the flag cannot change the status
+    const connectedStatus = await OrgListUtil.determineConnectedStatus(this.org);
+    if (connectedStatus !== 'Connected') {
       // even if this fails, we want to display the information we can read from the auth file
       this.warn('unable to refresh auth for org');
     }
+    this.org.getConnection(flags['api-version']);
 
     const accessTokenRedactedMessage = secretsMessages.getMessage('redacted.accessToken');
     const sfdxAuthUrlRedactedMessage = secretsMessages.getMessage('redacted.sfdxAuthUrl');
@@ -95,9 +95,7 @@ export class OrgDisplayCommand extends SfCommand<OrgDisplayReturn> {
       password: fields.password ? passwordRedactedMessage : undefined,
       ...scratchOrgInfo,
       // properties with more complex logic
-      connectedStatus: isScratchOrg
-        ? undefined
-        : await OrgListUtil.determineConnectedStatusForNonScratchOrg(fields.username),
+      connectedStatus: isScratchOrg ? undefined : connectedStatus,
       sfdxAuthUrl: getSfdxAuthUrlOutput(),
       alias: await getAliasByUsername(fields.username),
       // TODO: deprecate these values
