@@ -3396,15 +3396,15 @@ eslint-config-salesforce-typescript@^6.0.2:
     globals "^15.14.0"
     typescript-eslint "^8.66.0"
 
-eslint-config-salesforce-typescript@^7.0.18:
-  version "7.0.18"
-  resolved "https://registry.yarnpkg.com/eslint-config-salesforce-typescript/-/eslint-config-salesforce-typescript-7.0.18.tgz#ee4923308fa19e9bd033cad0ca37064207bf2f7d"
-  integrity sha512-N5lCTq3RJhWfU2m97GrzDVDqJ/iZJxZkngFgPkR0un57kCuz/qRqK+7ix/bOmSJQe5SkWC/xDGCAwJWVExMVzw==
+eslint-config-salesforce-typescript@^7.0.19:
+  version "7.0.19"
+  resolved "https://registry.yarnpkg.com/eslint-config-salesforce-typescript/-/eslint-config-salesforce-typescript-7.0.19.tgz#707892d9e412d11c5cced29fed718719b9a40fa6"
+  integrity sha512-+v/faLhUeBWONjrjeUjCaEwObM8o582l7Lkxito0nFKAL1DAPIWujUL7Yf8NscN7Nvuch7kRlTw/zS2xicTcnQ==
   dependencies:
     "@eslint/js" "^10.0.0"
     "@tony.ganchev/eslint-plugin-header" "^3.4.4"
     eslint-config-prettier "^10.2.0"
-    eslint-plugin-import-x "^4.20.2"
+    eslint-plugin-import-x "^4.20.4"
     eslint-plugin-jsdoc "^63.3.2"
     eslint-plugin-unicorn "^72.0.0"
     globals "^15.14.0"
@@ -3418,10 +3418,10 @@ eslint-config-salesforce-typescript@^7.0.18:
     get-tsconfig "^4.14.3"
     stable-hash-x "^0.2.0"
 
-eslint-plugin-import-x@^4.17.1, eslint-plugin-import-x@^4.20.2:
-  version "4.20.4"
-  resolved "https://registry.yarnpkg.com/eslint-plugin-import-x/-/eslint-plugin-import-x-4.20.4.tgz#cb517f4bb0405fccba4c215ecfd1af899bb2c7c4"
-  integrity sha512-yQKYwPDIe4S/F59sqE2x3nsQVEbOC3WcSH1rVnkgWs0M8cIRyBIbW9VgOwu2LtrXAvFZ7F3Cdk34gZYdkvN5DQ==
+eslint-plugin-import-x@^4.17.1, eslint-plugin-import-x@^4.20.4:
+  version "4.20.5"
+  resolved "https://registry.yarnpkg.com/eslint-plugin-import-x/-/eslint-plugin-import-x-4.20.5.tgz#fc233cc34630876b14c997659c8ffdfc213899a8"
+  integrity sha512-XdXiy7Lxh+K5wy4rWIIrZ+sGWI/fdwxCmc2qg67MiHCd+J3lRWZX/UuZBCHHCN1+lvqInMmmhCYobmWl+4hqtw==
   dependencies:
     cjs-module-lexer "^2.2.1"
     comment-parser "^1.4.1"
